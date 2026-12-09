@@ -1,0 +1,1776 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zupi Cadastros e PDV</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Configuração de Cores e Fontes Tailwind -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            zupi: {
+              black: '#080808',
+              surface: '#111111',
+              card: '#161616',
+              border: '#242424',
+              neon: '#39FF14',
+              neonBright: '#00FF66',
+              neonDim: 'rgba(57, 255, 20, 0.12)',
+            }
+          },
+          boxShadow: {
+            'neon': '0 0 18px rgba(57, 255, 20, 0.25)',
+            'neon-strong': '0 0 25px rgba(57, 255, 20, 0.45)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes globais de aplicativo nativo */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: #080808;
+      color: #F3F4F6;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Barra de rolagem discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080808;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242424;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #39FF14;
+    }
+
+    /* Animações suaves para expansões e telas */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .accordion-content.open {
+      grid-template-rows: 1fr;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+
+    /* Transição da tela Serviços-PDV */
+    .screen-overlay {
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screen-overlay.active {
+      transform: translateX(0);
+    }
+
+    /* Pulso neon sutil no visor do robô */
+    @keyframes visorGlow {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(57, 255, 20, 0.6)); }
+      50% { filter: drop-shadow(0 0 9px rgba(0, 255, 102, 0.95)); }
+    }
+    .robot-visor-glow {
+      animation: visorGlow 3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zupi-black text-gray-100 selection:bg-zupi-neon selection:text-black">
+
+  <!-- ===================================================================== -->
+  <!-- TELA PRINCIPAL (INÍCIO)                                               -->
+  <!-- ===================================================================== -->
+  <div id="home-screen" class="flex-1 flex flex-col w-full max-w-4xl mx-auto pb-24">
+
+    <!-- Cabeçalho Fixo no Topo -->
+    <header class="sticky top-0 z-20 bg-zupi-black/90 backdrop-blur-md border-b border-zupi-border px-4 py-3.5 sm:px-6">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Logo do Zupi (Robô Verde com "$ Zupi" no visor) + Título -->
+        <div class="flex items-center gap-3.5">
+          <div class="relative flex-shrink-0 w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-zupi-surface border border-zupi-neon/40 flex items-center justify-center shadow-neon">
+            <!-- SVG Customizado do Robô Zupi -->
+            <svg viewBox="0 0 64 64" class="w-10 h-10 robot-visor-glow" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Robô Zupi">
+              <!-- Antena -->
+              <line x1="32" y1="6" x2="32" y2="14" stroke="#39FF14" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="32" cy="5" r="3.5" fill="#00FF66"/>
+              <!-- Orelhas / Fones laterais -->
+              <rect x="6" y="25" width="5" height="14" rx="2.5" fill="#39FF14"/>
+              <rect x="53" y="25" width="5" height="14" rx="2.5" fill="#39FF14"/>
+              <!-- Cabeça do Robô -->
+              <rect x="11" y="14" width="42" height="36" rx="11" fill="#121212" stroke="#39FF14" stroke-width="3"/>
+              <!-- Visor Escuro Interno -->
+              <rect x="16" y="21" width="32" height="19" rx="6" fill="#050505" stroke="#00FF66" stroke-width="1.5"/>
+              <!-- Texto "$ Zupi" no Visor -->
+              <text x="32" y="34" text-anchor="middle" fill="#39FF14" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" letter-spacing="-0.3">$ Zupi</text>
+              <!-- Detalhe inferior (boca/grade) -->
+              <rect x="24" y="44" width="16" height="2.5" rx="1.25" fill="#39FF14" opacity="0.8"/>
+            </svg>
+          </div>
+
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+              Zupi <span class="text-zupi-neon">Cadastros e PDV</span>
+            </h1>
+            <p id="status-subtitulo" class="text-xs text-gray-400 flex items-center gap-1.5 mt-0.5">
+              <span id="status-dot" class="inline-block w-2 h-2 rounded-full bg-zupi-neon animate-pulse"></span>
+              <span id="status-texto">Sincronizando registros...</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Botão discreto de atualizar lista -->
+        <button
+          id="btn-recarregar"
+          type="button"
+          title="Atualizar lista da planilha"
+          aria-label="Atualizar lista"
+          class="p-2.5 rounded-xl bg-zupi-surface border border-zupi-border text-gray-300 hover:text-zupi-neon hover:border-zupi-neon/50 active:scale-95 transition-all"
+        >
+          <svg id="icon-refresh" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Principal: APENAS Campo de Pesquisa + Lista da Planilha -->
+    <main class="flex-1 px-4 pt-4 sm:px-6 flex flex-col gap-3">
+
+      <!-- 1. Campo de Pesquisa (Nome, WhatsApp ou E-mail) -->
+      <div class="relative">
+        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+          <svg class="w-5 h-5 text-zupi-neon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <input
+          id="campo-pesquisa"
+          type="search"
+          autocomplete="off"
+          placeholder="Pesquisar por Nome, WhatsApp ou E-mail..."
+          class="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-zupi-surface border border-zupi-border text-sm sm:text-base text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+        />
+        <button
+          id="btn-limpar-pesquisa"
+          type="button"
+          aria-label="Limpar pesquisa"
+          class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-white"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 2. Lista de Informações vindas da Planilha -->
+      <section aria-label="Lista de registros" class="flex-1 flex flex-col">
+        <!-- Estado de Carregamento -->
+        <div id="estado-carregando" class="flex flex-col items-center justify-center py-16 text-center">
+          <div class="w-10 h-10 border-3 border-zupi-neon/20 border-t-zupi-neon rounded-full animate-spin mb-3"></div>
+          <p class="text-sm font-medium text-gray-300">Buscando dados da planilha...</p>
+        </div>
+
+        <!-- Estado Vazio / Sem Dados -->
+        <div id="estado-vazio" class="hidden flex-col items-center justify-center py-16 px-4 text-center bg-zupi-surface/60 border border-zupi-border rounded-2xl">
+          <div class="w-12 h-12 rounded-2xl bg-zupi-card border border-zupi-border flex items-center justify-center text-gray-400 mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+            </svg>
+          </div>
+          <p id="mensagem-vazio" class="text-sm sm:text-base font-medium text-gray-300">
+            Nenhum dado foi carregado ainda.
+          </p>
+          <p id="submensagem-vazio" class="text-xs text-gray-500 mt-1">
+            A planilha ainda não retornou registros a partir da linha 20.
+          </p>
+        </div>
+
+        <!-- Container dos Itens da Lista (Compacta e Numerada) -->
+        <div id="lista-registros" class="flex flex-col gap-1.5"></div>
+
+        <!-- =============================================================== -->
+        <!-- TEMPLATE HTML DAS COLUNAS (EDITE DIRETO AQUI NO HTML)          -->
+        <!-- Cada caixinha com data-col="A".."L" recebe o valor da coluna.   -->
+        <!-- Colunas H, K e L possuem campo + botão Enviar para a linha.    -->
+        <!-- =============================================================== -->
+        <template id="template-item-registro">
+          <article class="rounded-xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+            <button
+              type="button"
+              aria-expanded="false"
+              class="item-linha-btn w-full px-3 py-2 sm:px-3.5 flex items-center justify-between gap-2 text-left hover:bg-zupi-card/70 active:bg-zupi-card transition-colors cursor-pointer"
+            >
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="item-numero flex-shrink-0 min-w-[1.5rem] px-1.5 py-0.5 rounded-md bg-zupi-neonDim border border-zupi-neon/30 text-zupi-neon font-mono text-[11px] font-bold text-center"></span>
+                <span class="item-email text-xs sm:text-sm font-medium text-gray-100 truncate"></span>
+              </div>
+              <span class="flex-shrink-0 w-6 h-6 rounded-lg bg-zupi-black border border-zupi-border flex items-center justify-center text-zupi-neon">
+                <svg class="item-seta w-3.5 h-3.5 transition-transform duration-250" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </span>
+            </button>
+
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <div class="detalhes-colunas p-3 sm:p-4 border-t border-zupi-border bg-zupi-card/40">
+                  <div class="flex items-center justify-between mb-2.5">
+                    <span class="item-cabecalho-detalhe text-[11px] font-bold uppercase tracking-wider text-gray-400"></span>
+                  </div>
+
+                  <!-- Grade HTML das Colunas A até L (edite livremente abaixo) -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna A-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Data e Hora do Cadastro</span>
+                      <span data-col="A" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna B-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Nome do Usuário</span>
+                      <span data-col="B" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna C-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">E-mail</span>
+                      <span data-col="C" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna D-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">WhatsApp</span>
+                      <span data-col="D" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna E-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Status: Ativo/BLOQUEADO</span>
+                      <span data-col="E" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna F-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Aplicativo</span>
+                      <span data-col="F" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna G-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Versão</span>
+                      <span data-col="G" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-1.5">
+                      <!--Coluna H-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Anúncio Individual</span>
+                      <span data-col="H" class="text-xs text-gray-100 break-words font-medium"></span>
+                      <div class="flex items-center gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          data-edit-input="H"
+                          placeholder="Escrever para Coluna H..."
+                          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-zupi-surface border border-zupi-border text-xs text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon"
+                        />
+                        <button
+                          type="button"
+                          data-edit-btn="H"
+                          class="px-2.5 py-1.5 rounded-lg bg-zupi-neon hover:bg-zupi-neonBright text-black font-bold text-xs active:scale-95 transition-all cursor-pointer flex-shrink-0"
+                        >
+                          Enviar
+                        </button>
+                      </div>
+                      <span data-edit-status="H" class="hidden text-[11px] font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna I-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Android-ID</span>
+                      <span data-col="I" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-0.5">
+                      <!--Coluna J-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Último Acesso do Usuário</span>
+                      <span data-col="J" class="text-xs text-gray-100 break-words font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-1.5">
+                      <!--Coluna K-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Anúncio da Aba de Notificações</span>
+                      <span data-col="K" class="text-xs text-gray-100 break-words font-medium"></span>
+                      <div class="flex items-center gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          data-edit-input="K"
+                          placeholder="Escrever para Coluna K..."
+                          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-zupi-surface border border-zupi-border text-xs text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon"
+                        />
+                        <button
+                          type="button"
+                          data-edit-btn="K"
+                          class="px-2.5 py-1.5 rounded-lg bg-zupi-neon hover:bg-zupi-neonBright text-black font-bold text-xs active:scale-95 transition-all cursor-pointer flex-shrink-0"
+                        >
+                          Enviar
+                        </button>
+                      </div>
+                      <span data-edit-status="K" class="hidden text-[11px] font-medium"></span>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-zupi-black/80 border border-zupi-border/80 flex flex-col gap-1.5">
+                      <!--Coluna L-->
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-zupi-neon/90">Link do Anúncio da Aba de Notificações</span>
+                      <span data-col="L" class="text-xs text-gray-100 break-words font-medium"></span>
+                      <div class="flex items-center gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          data-edit-input="L"
+                          placeholder="Escrever para Coluna L..."
+                          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-zupi-surface border border-zupi-border text-xs text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon"
+                        />
+                        <button
+                          type="button"
+                          data-edit-btn="L"
+                          class="px-2.5 py-1.5 rounded-lg bg-zupi-neon hover:bg-zupi-neonBright text-black font-bold text-xs active:scale-95 transition-all cursor-pointer flex-shrink-0"
+                        >
+                          Enviar
+                        </button>
+                      </div>
+                      <span data-edit-status="L" class="hidden text-[11px] font-medium"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </template>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA SERVIÇOS-PDV (TELA CHEIA INTEGRADA AO HISTÓRICO)                 -->
+  <!-- ===================================================================== -->
+  <div
+    id="servicos-screen"
+    aria-hidden="true"
+    class="screen-overlay fixed inset-0 z-40 bg-zupi-black flex flex-col overflow-y-auto pb-24"
+  >
+    <div class="w-full max-w-4xl mx-auto flex-1 flex flex-col">
+
+      <!-- Topo da Tela Serviços-PDV com Botão Voltar -->
+      <header class="sticky top-0 z-20 bg-zupi-black/95 backdrop-blur-md border-b border-zupi-border px-4 py-3.5 sm:px-6 flex items-center justify-between">
+        <button
+          id="btn-voltar-servicos"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zupi-surface border border-zupi-border text-sm font-semibold text-gray-200 hover:text-zupi-neon hover:border-zupi-neon/50 active:scale-95 transition-all"
+        >
+          <svg class="w-4 h-4 text-zupi-neon" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Voltar</span>
+        </button>
+
+        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+          Serviços-<span class="text-zupi-neon">PDV</span>
+        </h2>
+
+        <!-- Espaçador simétrico para centralizar o título -->
+        <div class="w-20"></div>
+      </header>
+
+      <!-- Corpo da Tela Serviços-PDV: Botões Expansíveis com Bordas Redondas -->
+      <main id="servicos-container" class="flex-1 px-4 pt-6 sm:px-6 flex flex-col gap-5">
+
+        <!-- =============================================================== -->
+        <!-- BOTÃO 1: ANÚNCIO (Destino Célula A3)                            -->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+          <button
+            type="button"
+            data-accordion-target="panel-anuncio"
+            aria-expanded="false"
+            class="accordion-trigger w-full py-5 px-6 flex flex-col items-center justify-center text-center bg-zupi-card/70 hover:bg-zupi-card transition-colors cursor-pointer select-none"
+          >
+            <span class="text-base sm:text-lg font-bold text-white tracking-wide">
+              Anúncio da IMG com X
+            </span>
+            <svg class="accordion-arrow w-5 h-5 text-zupi-neon mt-1.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="panel-anuncio" class="accordion-content">
+            <div class="accordion-inner">
+              <form id="form-anuncio" class="p-5 sm:p-6 border-t border-zupi-border flex flex-col gap-4">
+                <label for="input-anuncio-link" class="text-sm font-medium text-gray-200 leading-relaxed">
+                  Adicione o link da imagem do anúncio do X da tela principal:
+                </label>
+
+                <input
+                  id="input-anuncio-link"
+                  type="url"
+                  required
+                  placeholder="https://exemplo.com/imagem-anuncio.png"
+                  class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                />
+
+                <!-- Prévia da Imagem (Anúncio A3) -->
+                <div id="preview-wrapper-anuncio" class="hidden flex-col gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Prévia da imagem:</span>
+                  <div class="relative w-full max-h-56 rounded-2xl overflow-hidden bg-zupi-black border border-zupi-border flex items-center justify-center p-2">
+                    <img
+                      id="preview-img-anuncio"
+                      src=""
+                      alt="Prévia do Anúncio"
+                      class="max-h-48 w-auto object-contain rounded-xl"
+                    />
+                    <p id="preview-erro-anuncio" class="hidden text-xs text-red-400 py-6 text-center">
+                      Não foi possível carregar a prévia desta imagem. Verifique o link.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Feedback de Envio -->
+                <div id="feedback-anuncio" class="hidden text-xs sm:text-sm font-medium px-4 py-3 rounded-xl"></div>
+
+                <button
+                  id="btn-enviar-anuncio"
+                  type="submit"
+                  class="w-full py-3.5 px-6 rounded-2xl bg-zupi-neon hover:bg-zupi-neonBright text-black font-extrabold text-sm sm:text-base tracking-wide shadow-neon active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Enviar</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BOTÃO 2: ANÚNCIO NO TOPO (Destinos C3, D3 e E3="BOTAO")         -->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+          <button
+            type="button"
+            data-accordion-target="panel-anuncio-topo"
+            aria-expanded="false"
+            class="accordion-trigger w-full py-5 px-6 flex flex-col items-center justify-center text-center bg-zupi-card/70 hover:bg-zupi-card transition-colors cursor-pointer select-none"
+          >
+            <span class="text-base sm:text-lg font-bold text-white tracking-wide">
+              Anúncio No Topo Copia
+            </span>
+            <svg class="accordion-arrow w-5 h-5 text-zupi-neon mt-1.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="panel-anuncio-topo" class="accordion-content">
+            <div class="accordion-inner">
+              <form id="form-anuncio-topo" class="p-5 sm:p-6 border-t border-zupi-border flex flex-col gap-4">
+                <label for="input-topo-link" class="text-sm font-medium text-gray-200 leading-relaxed">
+                  Coloque o link no campo abaixo da imagem do anúncio da tela principal no topo.
+                </label>
+
+                <!-- Campo 1: Link da imagem (C3) -->
+                <input
+                  id="input-topo-link"
+                  type="url"
+                  required
+                  placeholder="https://exemplo.com/banner-topo.png"
+                  class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                />
+
+                <!-- Prévia da Imagem do Topo (C3) -->
+                <div id="preview-wrapper-topo" class="hidden flex-col gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Prévia da imagem do topo:</span>
+                  <div class="relative w-full max-h-56 rounded-2xl overflow-hidden bg-zupi-black border border-zupi-border flex items-center justify-center p-2">
+                    <img
+                      id="preview-img-topo"
+                      src=""
+                      alt="Prévia do Anúncio no Topo"
+                      class="max-h-48 w-auto object-contain rounded-xl"
+                    />
+                    <p id="preview-erro-topo" class="hidden text-xs text-red-400 py-6 text-center">
+                      Não foi possível carregar a prévia desta imagem. Verifique o link.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Campo 2: Texto / Frase (D3) -->
+                <div class="flex flex-col gap-1.5">
+                  <label for="input-topo-texto" class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    Texto / Frase do anúncio:
+                  </label>
+                  <input
+                    id="input-topo-texto"
+                    type="text"
+                    required
+                    placeholder="Digite o texto ou frase que acompanha o anúncio..."
+                    class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                  />
+                </div>
+
+                <!-- Feedback de Envio -->
+                <div id="feedback-topo" class="hidden text-xs sm:text-sm font-medium px-4 py-3 rounded-xl"></div>
+
+                <button
+                  id="btn-enviar-topo"
+                  type="submit"
+                  class="w-full py-3.5 px-6 rounded-2xl bg-zupi-neon hover:bg-zupi-neonBright text-black font-extrabold text-sm sm:text-base tracking-wide shadow-neon active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Enviar</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BOTÃO 3: COLUNA K E L PARA TODOS OS USUÁRIOS (Linha 20+1)      -->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+          <button
+            type="button"
+            data-accordion-target="panel-todos-col-kl"
+            aria-expanded="false"
+            class="accordion-trigger w-full py-5 px-6 flex flex-col items-center justify-center text-center bg-zupi-card/70 hover:bg-zupi-card transition-colors cursor-pointer select-none"
+          >
+            <span class="text-base sm:text-lg font-bold text-white tracking-wide">
+              Anúncios na area de Notificações para todos
+            </span>
+            <svg class="accordion-arrow w-5 h-5 text-zupi-neon mt-1.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="panel-todos-col-kl" class="accordion-content">
+            <div class="accordion-inner">
+              <form id="form-todos-col-kl" class="p-5 sm:p-6 border-t border-zupi-border flex flex-col gap-4">
+                <p class="text-sm font-medium text-gray-200 leading-relaxed">
+                  Preencha os campos para enviar na Coluna K e/ou Coluna L de todos os usuários (da linha 20 até a última linha):
+                </p>
+
+                <!-- Campo Coluna K -->
+                <div class="flex flex-col gap-1.5">
+                  <label for="input-todos-col-k" class="text-xs font-semibold uppercase tracking-wider text-zupi-neon/90">
+                    Coluna K — Anúncio da Aba de Notificações:
+                  </label>
+                  <input
+                    id="input-todos-col-k"
+                    type="text"
+                    placeholder="Digite o texto para a Coluna K..."
+                    class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                  />
+                </div>
+
+                <!-- Campo Coluna L -->
+                <div class="flex flex-col gap-1.5">
+                  <label for="input-todos-col-l" class="text-xs font-semibold uppercase tracking-wider text-zupi-neon/90">
+                    Coluna L — Link do Anúncio da Aba de Notificações:
+                  </label>
+                  <input
+                    id="input-todos-col-l"
+                    type="text"
+                    placeholder="Digite o link para a Coluna L..."
+                    class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                  />
+                </div>
+
+                <div id="feedback-todos-col-kl" class="hidden text-xs sm:text-sm font-medium px-4 py-3 rounded-xl"></div>
+
+                <button
+                  id="btn-enviar-todos-col-kl"
+                  type="submit"
+                  class="w-full py-3.5 px-6 rounded-2xl bg-zupi-neon hover:bg-zupi-neonBright text-black font-extrabold text-sm sm:text-base tracking-wide shadow-neon active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Enviar</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BOTÃO 4: COLUNA H PARA TODOS OS USUÁRIOS (Linha 20 até o fim)   -->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+          <button
+            type="button"
+            data-accordion-target="panel-todos-col-h"
+            aria-expanded="false"
+            class="accordion-trigger w-full py-5 px-6 flex flex-col items-center justify-center text-center bg-zupi-card/70 hover:bg-zupi-card transition-colors cursor-pointer select-none"
+          >
+            <span class="text-base sm:text-lg font-bold text-white tracking-wide">
+              Texto na tela para todos
+            </span>
+            <svg class="accordion-arrow w-5 h-5 text-zupi-neon mt-1.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="panel-todos-col-h" class="accordion-content">
+            <div class="accordion-inner">
+              <form id="form-todos-col-h" class="p-5 sm:p-6 border-t border-zupi-border flex flex-col gap-4">
+                <label for="input-todos-col-h" class="text-sm font-medium text-gray-200 leading-relaxed">
+                  Digite o texto para enviar na Coluna H de todos os usuários (da linha 20 até a última linha):
+                </label>
+
+                <input
+                  id="input-todos-col-h"
+                  type="text"
+                  placeholder="Digite o que deseja enviar para a Coluna H..."
+                  class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                />
+
+                <div id="feedback-todos-col-h" class="hidden text-xs sm:text-sm font-medium px-4 py-3 rounded-xl"></div>
+
+                <button
+                  id="btn-enviar-todos-col-h"
+                  type="submit"
+                  class="w-full py-3.5 px-6 rounded-2xl bg-zupi-neon hover:bg-zupi-neonBright text-black font-extrabold text-sm sm:text-base tracking-wide shadow-neon active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Enviar</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BOTÃO 5: FRASE DA TELA DE BLOQUEIO (Destino Célula B3)          -->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+          <button
+            type="button"
+            data-accordion-target="panel-frase-bloqueio"
+            aria-expanded="false"
+            class="accordion-trigger w-full py-5 px-6 flex flex-col items-center justify-center text-center bg-zupi-card/70 hover:bg-zupi-card transition-colors cursor-pointer select-none"
+          >
+            <span class="text-base sm:text-lg font-bold text-white tracking-wide">
+              Frase da Tela de Bloqueio
+            </span>
+            <svg class="accordion-arrow w-5 h-5 text-zupi-neon mt-1.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="panel-frase-bloqueio" class="accordion-content">
+            <div class="accordion-inner">
+              <form id="form-frase-bloqueio" class="p-5 sm:p-6 border-t border-zupi-border flex flex-col gap-4">
+                <label for="input-frase-bloqueio" class="text-sm font-medium text-gray-200 leading-relaxed">
+                  Digite o texto para enviar na coluna B linha 3:
+                </label>
+
+                <input
+                  id="input-frase-bloqueio"
+                  type="text"
+                  required
+                  placeholder="Digite a frase da tela de bloqueio..."
+                  class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                />
+
+                <div id="feedback-frase-bloqueio" class="hidden text-xs sm:text-sm font-medium px-4 py-3 rounded-xl"></div>
+
+                <button
+                  id="btn-enviar-frase-bloqueio"
+                  type="submit"
+                  class="w-full py-3.5 px-6 rounded-2xl bg-zupi-neon hover:bg-zupi-neonBright text-black font-extrabold text-sm sm:text-base tracking-wide shadow-neon active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Enviar</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BOTÃO 6: LINK DO BOTÃO AJUDA (Destino Célula E5)                -->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+          <button
+            type="button"
+            data-accordion-target="panel-link-botao-ajuda"
+            aria-expanded="false"
+            class="accordion-trigger w-full py-5 px-6 flex flex-col items-center justify-center text-center bg-zupi-card/70 hover:bg-zupi-card transition-colors cursor-pointer select-none"
+          >
+            <span class="text-base sm:text-lg font-bold text-white tracking-wide">
+              Link do Botão Ajuda
+            </span>
+            <svg class="accordion-arrow w-5 h-5 text-zupi-neon mt-1.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="panel-link-botao-ajuda" class="accordion-content">
+            <div class="accordion-inner">
+              <form id="form-link-botao-ajuda" class="p-5 sm:p-6 border-t border-zupi-border flex flex-col gap-4">
+                <label for="input-link-botao-ajuda" class="text-sm font-medium text-gray-200 leading-relaxed">
+                  Digite o link para enviar na coluna E linha 5:
+                </label>
+
+                <input
+                  id="input-link-botao-ajuda"
+                  type="text"
+                  required
+                  placeholder="https://exemplo.com/ajuda"
+                  class="w-full px-4 py-3.5 rounded-2xl bg-zupi-black border border-zupi-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon focus:ring-2 focus:ring-zupi-neon/25 transition-all"
+                />
+
+                <div id="feedback-link-botao-ajuda" class="hidden text-xs sm:text-sm font-medium px-4 py-3 rounded-xl"></div>
+
+                <button
+                  id="btn-enviar-link-botao-ajuda"
+                  type="submit"
+                  class="w-full py-3.5 px-6 rounded-2xl bg-zupi-neon hover:bg-zupi-neonBright text-black font-extrabold text-sm sm:text-base tracking-wide shadow-neon active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Enviar</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BOTÃO 7: BOTÕES NA ABA HAMBÚRGUER NO SERVIÇOS-PDF (8 ENVIAR)     -->
+        <!-- Cada um tem 3 campos (Col B Link Pasta, Col C Link Ícone,       -->
+        <!-- Col D Nome Pasta) e envia automaticamente "IDpasta" na Col A.   -->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl bg-zupi-surface border border-zupi-border overflow-hidden transition-colors hover:border-zupi-neon/40">
+          <button
+            type="button"
+            data-accordion-target="panel-botoes-hamburguer"
+            aria-expanded="false"
+            class="accordion-trigger w-full py-5 px-6 flex flex-col items-center justify-center text-center bg-zupi-card/70 hover:bg-zupi-card transition-colors cursor-pointer select-none"
+          >
+            <span class="text-base sm:text-lg font-bold text-white tracking-wide">
+              Botões na Aba Hambúrguer no Serviços-PDF
+            </span>
+            <svg class="accordion-arrow w-5 h-5 text-zupi-neon mt-1.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="panel-botoes-hamburguer" class="accordion-content">
+            <div class="accordion-inner">
+              <div id="container-8-botoes-hamburguer" class="p-4 sm:p-6 border-t border-zupi-border flex flex-col gap-4">
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  Cada bloco envia automaticamente <span class="font-mono font-bold text-zupi-neon">IDpasta</span> na <span class="font-bold text-white">Coluna A</span>, junto com os 3 campos nas <span class="font-bold text-white">Colunas B, C e D</span>.
+                </p>
+
+                <!-- 8 Blocos de Enviar (gerados no JS para manter 8 blocos idênticos e limpos) -->
+                <div id="lista-blocos-hamburguer" class="flex flex-col gap-4"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- RODAPÉ FIXO INFERIOR (2 ÍCONES: INÍCIO E SERVIÇOS)                    -->
+  <!-- ===================================================================== -->
+  <nav
+    aria-label="Navegação principal"
+    class="fixed bottom-0 inset-x-0 z-50 bg-zupi-surface/95 backdrop-blur-lg border-t border-zupi-border"
+  >
+    <div class="max-w-4xl mx-auto grid grid-cols-2 h-16">
+      <!-- Aba 1: Casinha (Início) -->
+      <button
+        id="nav-inicio"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-zupi-neon font-semibold transition-colors active:scale-95"
+      >
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z" />
+        </svg>
+        <span class="text-xs">Início</span>
+      </button>
+
+      <!-- Aba 2: Serviços -->
+      <button
+        id="nav-servicos"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-gray-200 font-semibold transition-colors active:scale-95"
+      >
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        <span class="text-xs">Serviços</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA JAVASCRIPT DO APLICATIVO                                       -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * URL FIXA DO GOOGLE APPS SCRIPT
+     * Mantida exclusivamente no código-fonte, sem campo visível ao usuário.
+     */
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxc4lrsNF5WOwQwUw-u5eMOKqFQTbnuNjVHpcMvYi7CxQRNAxKTPKBQMx4_Crs7yjkiPg/exec";
+
+    // Estado global da aplicação
+    let registrosPlanilha = [];
+    let termoPesquisa = "";
+    let telaServicosAberta = false;
+
+    // Referências de elementos do DOM
+    const listaRegistrosEl = document.getElementById("lista-registros");
+    const templateItemEl = document.getElementById("template-item-registro");
+    const estadoCarregandoEl = document.getElementById("estado-carregando");
+    const estadoVazioEl = document.getElementById("estado-vazio");
+    const mensagemVazioEl = document.getElementById("mensagem-vazio");
+    const submensagemVazioEl = document.getElementById("submensagem-vazio");
+    const statusDotEl = document.getElementById("status-dot");
+    const statusTextoEl = document.getElementById("status-texto");
+    const campoPesquisaEl = document.getElementById("campo-pesquisa");
+    const btnLimparPesquisaEl = document.getElementById("btn-limpar-pesquisa");
+    const btnRecarregarEl = document.getElementById("btn-recarregar");
+    const iconRefreshEl = document.getElementById("icon-refresh");
+
+    const servicosScreenEl = document.getElementById("servicos-screen");
+    const navInicioEl = document.getElementById("nav-inicio");
+    const navServicosEl = document.getElementById("nav-servicos");
+    const btnVoltarServicosEl = document.getElementById("btn-voltar-servicos");
+
+    /**
+     * Normaliza um registro retornado pelo Apps Script para garantir estrutura uniforme
+     * com linha, email (col C), nome (col B), whatsapp (col D) e array colunas (A-L).
+     */
+    function normalizarRegistro(item, idx) {
+      const colunas = Array.isArray(item.colunas)
+        ? item.colunas.slice(0, 12)
+        : [
+            item.a ?? "",
+            item.nome ?? item.b ?? "",
+            item.email ?? item.c ?? "",
+            item.whatsapp ?? item.d ?? "",
+            item.e ?? "",
+            item.f ?? "",
+            item.g ?? "",
+            item.h ?? "",
+            item.i ?? "",
+            item.j ?? "",
+            item.k ?? "",
+            item.l ?? ""
+          ];
+
+      while (colunas.length < 12) {
+        colunas.push("");
+      }
+
+      const email = String(item.email || colunas[2] || "").trim();
+      const nome = String(item.nome || colunas[1] || "").trim();
+      const whatsapp = String(item.whatsapp || colunas[3] || "").trim();
+      const linha = item.linha || (20 + idx);
+
+      return {
+        linha,
+        email,
+        nome,
+        whatsapp,
+        colunas
+      };
+    }
+
+    /**
+     * Extrai a lista de registros de formatos variados retornados pelo Apps Script.
+     */
+    function extrairListaBruta(dados) {
+      if (Array.isArray(dados)) return dados;
+      if (!dados || typeof dados !== "object") return [];
+      if (Array.isArray(dados.registros)) return dados.registros;
+      if (Array.isArray(dados.dados)) return dados.dados;
+      if (Array.isArray(dados.rows)) return dados.rows;
+      if (Array.isArray(dados.data)) return dados.data;
+      return [];
+    }
+
+    /**
+     * Busca os registros da planilha via GET sem cache (?acao=listar_registros).
+     */
+    async function carregarRegistros() {
+      estadoCarregandoEl.classList.remove("hidden");
+      estadoVazioEl.classList.add("hidden");
+      listaRegistrosEl.innerHTML = "";
+
+      statusDotEl.className = "inline-block w-2 h-2 rounded-full bg-zupi-neon animate-pulse";
+      statusTextoEl.textContent = "Carregando planilha...";
+      iconRefreshEl.classList.add("animate-spin");
+
+      try {
+        const urlSemCache = `${APPS_SCRIPT_URL}?acao=listar_registros&_=${Date.now()}`;
+        const resposta = await fetch(urlSemCache, {
+          method: "GET",
+          cache: "no-store"
+        });
+
+        if (!resposta.ok) {
+          throw new Error(`Falha na resposta HTTP (${resposta.status}).`);
+        }
+
+        const textoResposta = await resposta.text();
+        let dados;
+        try {
+          dados = JSON.parse(textoResposta);
+        } catch {
+          throw new Error("A resposta do Apps Script não veio em formato JSON válido (verifique a implantação e o acesso).");
+        }
+
+        if (dados && typeof dados === "object" && dados.ok === false) {
+          throw new Error(dados.erro || dados.mensagem || "O Apps Script retornou erro ao listar registros.");
+        }
+
+        const listaBruta = extrairListaBruta(dados);
+
+        // Filtra linhas totalmente vazias sem inventar dados de exemplo
+        registrosPlanilha = listaBruta
+          .map((item, i) => normalizarRegistro(item, i))
+          .filter(reg => reg.colunas.some(c => String(c || "").trim() !== ""));
+
+        statusDotEl.className = "inline-block w-2 h-2 rounded-full bg-zupi-neon";
+        statusTextoEl.textContent = `${registrosPlanilha.length} ${registrosPlanilha.length === 1 ? "registro carregado" : "registros carregados"}`;
+
+        renderizarLista();
+      } catch (erro) {
+        console.error("Falha ao buscar registros:", erro);
+        registrosPlanilha = [];
+        statusDotEl.className = "inline-block w-2 h-2 rounded-full bg-red-500";
+        statusTextoEl.textContent = "Erro de conexão ou resposta";
+
+        estadoCarregandoEl.classList.add("hidden");
+        estadoVazioEl.classList.remove("hidden");
+        estadoVazioEl.classList.add("flex");
+        mensagemVazioEl.textContent = "Erro ao carregar registros da planilha.";
+        submensagemVazioEl.textContent = erro && erro.message
+          ? `${erro.message} Confira se o Apps Script está publicado com a ação listar_registros e acesso para Qualquer pessoa.`
+          : "Não foi possível obter uma resposta válida do Apps Script.";
+      } finally {
+        iconRefreshEl.classList.remove("animate-spin");
+      }
+    }
+
+    /**
+     * Formata o valor exibido de uma coluna no card.
+     */
+    function formatarValorColuna(alvoEl, valor) {
+      const textoValor = String(valor ?? "").trim();
+      if (textoValor) {
+        alvoEl.textContent = textoValor;
+      } else {
+        alvoEl.innerHTML = '<span class="text-gray-600 italic">Vazio</span>';
+      }
+    }
+
+    /**
+     * Configura o envio de uma coluna editável (H, K ou L) para a linha e e-mail do registro.
+     */
+    function configurarEnvioColuna(clone, reg, letraColuna, indiceColuna) {
+      const inputEl = clone.querySelector(`[data-edit-input="${letraColuna}"]`);
+      const btnEl = clone.querySelector(`[data-edit-btn="${letraColuna}"]`);
+      const statusEl = clone.querySelector(`[data-edit-status="${letraColuna}"]`);
+      const valorColEl = clone.querySelector(`[data-col="${letraColuna}"]`);
+
+      if (!inputEl || !btnEl || !statusEl) return;
+
+      inputEl.value = String(reg.colunas[indiceColuna] ?? "").trim();
+
+      btnEl.addEventListener("click", async () => {
+        const novoValor = inputEl.value.trim();
+
+        btnEl.disabled = true;
+        const textoOriginalBtn = btnEl.textContent;
+        btnEl.textContent = "...";
+        statusEl.classList.remove("hidden", "text-zupi-neon", "text-red-400");
+        statusEl.classList.add("text-gray-400");
+        statusEl.textContent = "Enviando...";
+
+        try {
+          const res = await enviarParaAppsScript({
+            acao: "atualizar_coluna_linha",
+            linha: reg.linha,
+            email: reg.email,
+            coluna: letraColuna,
+            valor: novoValor
+          });
+
+          if (res && res.ok === false) {
+            throw new Error(res.erro || res.mensagem || "Erro ao salvar na planilha.");
+          }
+
+          reg.colunas[indiceColuna] = novoValor;
+          if (valorColEl) {
+            formatarValorColuna(valorColEl, novoValor);
+          }
+
+          statusEl.classList.remove("hidden", "text-gray-400", "text-red-400");
+          statusEl.classList.add("text-zupi-neon");
+          statusEl.textContent = `Salvo na linha ${reg.linha} (Coluna ${letraColuna}).`;
+        } catch (err) {
+          statusEl.classList.remove("hidden", "text-gray-400", "text-zupi-neon");
+          statusEl.classList.add("text-red-400");
+          statusEl.textContent = `Erro: ${err.message}`;
+        } finally {
+          btnEl.disabled = false;
+          btnEl.textContent = textoOriginalBtn;
+        }
+      });
+    }
+
+    /**
+     * Filtra e renderiza os itens da lista usando o <template> HTML das colunas A até L.
+     */
+    function renderizarLista() {
+      estadoCarregandoEl.classList.add("hidden");
+      listaRegistrosEl.innerHTML = "";
+
+      const busca = termoPesquisa.trim().toLowerCase();
+      const buscaNumeros = busca.replace(/\D/g, "");
+
+      const filtrados = registrosPlanilha.filter(reg => {
+        if (!busca) return true;
+        const emEmail = reg.email.toLowerCase().includes(busca);
+        const emNome = reg.nome.toLowerCase().includes(busca);
+        const emWhats = reg.whatsapp.toLowerCase().includes(busca) ||
+          (buscaNumeros.length > 0 && reg.whatsapp.replace(/\D/g, "").includes(buscaNumeros));
+        return emEmail || emNome || emWhats;
+      });
+
+      if (filtrados.length === 0) {
+        estadoVazioEl.classList.remove("hidden");
+        estadoVazioEl.classList.add("flex");
+
+        if (registrosPlanilha.length === 0) {
+          mensagemVazioEl.textContent = "Nenhum registro retornado pela planilha.";
+          submensagemVazioEl.textContent = "Nenhum dado foi carregado ainda. Verifique se a implantação do Apps Script já possui a rota GET ?acao=listar_registros publicada.";
+        } else {
+          mensagemVazioEl.textContent = "Nenhum resultado encontrado.";
+          submensagemVazioEl.textContent = "Tente buscar por outro Nome, número de WhatsApp ou E-mail.";
+        }
+        return;
+      }
+
+      estadoVazioEl.classList.add("hidden");
+      estadoVazioEl.classList.remove("flex");
+
+      const letras = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
+      const fragmento = document.createDocumentFragment();
+
+      filtrados.forEach((reg, idx) => {
+        const numeroItem = idx + 1;
+        const clone = templateItemEl.content.cloneNode(true);
+
+        const btn = clone.querySelector(".item-linha-btn");
+        const numeroEl = clone.querySelector(".item-numero");
+        const emailEl = clone.querySelector(".item-email");
+        const seta = clone.querySelector(".item-seta");
+        const painel = clone.querySelector(".accordion-content");
+        const cabecalhoDetalheEl = clone.querySelector(".item-cabecalho-detalhe");
+
+        const painelId = `detalhe-linha-${reg.linha}-${idx}`;
+        btn.setAttribute("aria-controls", painelId);
+        painel.id = painelId;
+
+        numeroEl.textContent = String(numeroItem);
+        emailEl.textContent = reg.email || `(Linha ${reg.linha} sem e-mail)`;
+        cabecalhoDetalheEl.textContent = `#${numeroItem} • Dados completos • Linha ${reg.linha}`;
+
+        // Preenche cada elemento HTML com atributo data-col="A".."L"
+        letras.forEach((letra, colIdx) => {
+          const alvoColuna = clone.querySelector(`[data-col="${letra}"]`);
+          if (!alvoColuna) return;
+          formatarValorColuna(alvoColuna, reg.colunas[colIdx]);
+        });
+
+        // Configura os campos + botões Enviar das colunas H (7), K (10) e L (11)
+        configurarEnvioColuna(clone, reg, "H", 7);
+        configurarEnvioColuna(clone, reg, "K", 10);
+        configurarEnvioColuna(clone, reg, "L", 11);
+
+        btn.addEventListener("click", () => {
+          const aberto = painel.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(aberto));
+          seta.style.transform = aberto ? "rotate(90deg)" : "rotate(0deg)";
+        });
+
+        fragmento.appendChild(clone);
+      });
+
+      listaRegistrosEl.appendChild(fragmento);
+    }
+
+    // =========================================================================
+    // EVENTOS DE PESQUISA E ATUALIZAÇÃO
+    // =========================================================================
+    campoPesquisaEl.addEventListener("input", (e) => {
+      termoPesquisa = e.target.value;
+      btnLimparPesquisaEl.classList.toggle("hidden", termoPesquisa.length === 0);
+      renderizarLista();
+    });
+
+    btnLimparPesquisaEl.addEventListener("click", () => {
+      termoPesquisa = "";
+      campoPesquisaEl.value = "";
+      btnLimparPesquisaEl.classList.add("hidden");
+      campoPesquisaEl.focus();
+      renderizarLista();
+    });
+
+    btnRecarregarEl.addEventListener("click", () => {
+      carregarRegistros();
+    });
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE INÍCIO E SERVIÇOS-PDV (COM SUPORTE AO BOTÃO VOLTAR)
+    // =========================================================================
+    function abrirTelaServicos(adicionarHistorico = true) {
+      if (telaServicosAberta) return;
+      telaServicosAberta = true;
+
+      servicosScreenEl.classList.add("active");
+      servicosScreenEl.setAttribute("aria-hidden", "false");
+
+      // Atualiza destaque no rodapé
+      navServicosEl.classList.remove("text-gray-400");
+      navServicosEl.classList.add("text-zupi-neon");
+      navInicioEl.classList.remove("text-zupi-neon");
+      navInicioEl.classList.add("text-gray-400");
+
+      if (adicionarHistorico) {
+        history.pushState({ tela: "servicos-pdv" }, "", "#servicos-pdv");
+      }
+    }
+
+    function fecharTelaServicos() {
+      if (!telaServicosAberta) return;
+      telaServicosAberta = false;
+
+      servicosScreenEl.classList.remove("active");
+      servicosScreenEl.setAttribute("aria-hidden", "true");
+
+      // Atualiza destaque no rodapé
+      navInicioEl.classList.remove("text-gray-400");
+      navInicioEl.classList.add("text-zupi-neon");
+      navServicosEl.classList.remove("text-zupi-neon");
+      navServicosEl.classList.add("text-gray-400");
+    }
+
+    navServicosEl.addEventListener("click", () => {
+      abrirTelaServicos(true);
+    });
+
+    navInicioEl.addEventListener("click", () => {
+      if (telaServicosAberta) {
+        if (window.location.hash === "#servicos-pdv") {
+          history.back();
+        } else {
+          fecharTelaServicos();
+        }
+      }
+    });
+
+    btnVoltarServicosEl.addEventListener("click", () => {
+      if (window.location.hash === "#servicos-pdv") {
+        history.back();
+      } else {
+        fecharTelaServicos();
+      }
+    });
+
+    // Escuta o botão "Voltar" físico/navegador do celular ou desktop
+    window.addEventListener("popstate", () => {
+      if (window.location.hash === "#servicos-pdv") {
+        abrirTelaServicos(false);
+      } else {
+        fecharTelaServicos();
+      }
+    });
+
+    // =========================================================================
+    // BOTÕES EXPANSÍVEIS (ACORDEÃO) DA TELA SERVIÇOS-PDV
+    // =========================================================================
+    document.querySelectorAll(".accordion-trigger").forEach(trigger => {
+      trigger.addEventListener("click", () => {
+        const targetId = trigger.getAttribute("data-accordion-target");
+        const panel = document.getElementById(targetId);
+        const arrow = trigger.querySelector(".accordion-arrow");
+
+        if (!panel) return;
+        const isOpen = panel.classList.toggle("open");
+        trigger.setAttribute("aria-expanded", String(isOpen));
+        if (arrow) {
+          arrow.style.transform = isOpen ? "rotate(180deg)" : "rotate(0deg)";
+        }
+      });
+    });
+
+    // =========================================================================
+    // PRÉVIA EM TEMPO REAL DAS IMAGENS DOS ANÚNCIOS
+    // =========================================================================
+    function configurarPreviaImagem(inputEl, wrapperEl, imgEl, erroEl) {
+      inputEl.addEventListener("input", () => {
+        const url = inputEl.value.trim();
+        if (!url) {
+          wrapperEl.classList.add("hidden");
+          wrapperEl.classList.remove("flex");
+          imgEl.src = "";
+          return;
+        }
+
+        wrapperEl.classList.remove("hidden");
+        wrapperEl.classList.add("flex");
+        erroEl.classList.add("hidden");
+        imgEl.classList.remove("hidden");
+        imgEl.src = url;
+      });
+
+      imgEl.addEventListener("error", () => {
+        if (inputEl.value.trim()) {
+          imgEl.classList.add("hidden");
+          erroEl.classList.remove("hidden");
+        }
+      });
+
+      imgEl.addEventListener("load", () => {
+        erroEl.classList.add("hidden");
+        imgEl.classList.remove("hidden");
+      });
+    }
+
+    configurarPreviaImagem(
+      document.getElementById("input-anuncio-link"),
+      document.getElementById("preview-wrapper-anuncio"),
+      document.getElementById("preview-img-anuncio"),
+      document.getElementById("preview-erro-anuncio")
+    );
+
+    configurarPreviaImagem(
+      document.getElementById("input-topo-link"),
+      document.getElementById("preview-wrapper-topo"),
+      document.getElementById("preview-img-topo"),
+      document.getElementById("preview-erro-topo")
+    );
+
+    // =========================================================================
+    // ENVIO DOS FORMULÁRIOS PARA O APPS SCRIPT (POST JSON)
+    // =========================================================================
+    function mostrarFeedback(el, tipo, mensagem) {
+      el.classList.remove(
+        "hidden",
+        "bg-zupi-neonDim",
+        "text-zupi-neon",
+        "border",
+        "border-zupi-neon/40",
+        "bg-red-950/60",
+        "text-red-300",
+        "border-red-500/40"
+      );
+
+      if (tipo === "sucesso") {
+        el.classList.add("bg-zupi-neonDim", "text-zupi-neon", "border", "border-zupi-neon/40");
+      } else {
+        el.classList.add("bg-red-950/60", "text-red-300", "border", "border-red-500/40");
+      }
+      el.textContent = mensagem;
+    }
+
+    async function enviarParaAppsScript(payload) {
+      // text/plain evita bloqueio de preflight CORS no Google Apps Script mantendo JSON válido no e.postData.contents
+      const resposta = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!resposta.ok) {
+        throw new Error(`Falha HTTP ${resposta.status}`);
+      }
+
+      const texto = await resposta.text();
+      try {
+        return JSON.parse(texto);
+      } catch {
+        return { ok: true, mensagem: texto };
+      }
+    }
+
+    // Submissão Botão 1: Anúncio (Célula A3)
+    const formAnuncio = document.getElementById("form-anuncio");
+    const inputAnuncioLink = document.getElementById("input-anuncio-link");
+    const btnEnviarAnuncio = document.getElementById("btn-enviar-anuncio");
+    const feedbackAnuncio = document.getElementById("feedback-anuncio");
+
+    formAnuncio.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const link = inputAnuncioLink.value.trim();
+
+      if (!/^https?:\/\/.+/i.test(link)) {
+        mostrarFeedback(feedbackAnuncio, "erro", "Por favor, insira um link válido começando com http:// ou https://");
+        return;
+      }
+
+      btnEnviarAnuncio.disabled = true;
+      btnEnviarAnuncio.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Enviando...</span>`;
+      feedbackAnuncio.classList.add("hidden");
+
+      try {
+        const res = await enviarParaAppsScript({
+          acao: "atualizar_anuncio",
+          anuncio_imagem: link,
+          link: link,
+          valor: link
+        });
+
+        if (res && res.ok === false) {
+          throw new Error(res.erro || res.mensagem || "Erro ao gravar na planilha.");
+        }
+
+        mostrarFeedback(feedbackAnuncio, "sucesso", "Link do anúncio salvo com sucesso na planilha (A3)!");
+      } catch (err) {
+        mostrarFeedback(feedbackAnuncio, "erro", `Erro ao enviar: ${err.message}`);
+      } finally {
+        btnEnviarAnuncio.disabled = false;
+        btnEnviarAnuncio.innerHTML = `<span>Enviar</span>`;
+      }
+    });
+
+    // Submissão Botão 2: Anúncio No topo (Células C3, D3 e E3="BOTAO")
+    const formAnuncioTopo = document.getElementById("form-anuncio-topo");
+    const inputTopoLink = document.getElementById("input-topo-link");
+    const inputTopoTexto = document.getElementById("input-topo-texto");
+    const btnEnviarTopo = document.getElementById("btn-enviar-topo");
+    const feedbackTopo = document.getElementById("feedback-topo");
+
+    formAnuncioTopo.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const link = inputTopoLink.value.trim();
+      const texto = inputTopoTexto.value.trim();
+
+      if (!/^https?:\/\/.+/i.test(link)) {
+        mostrarFeedback(feedbackTopo, "erro", "Por favor, insira um link válido começando com http:// ou https://");
+        return;
+      }
+
+      if (!texto) {
+        mostrarFeedback(feedbackTopo, "erro", "Por favor, digite o texto ou frase do anúncio.");
+        return;
+      }
+
+      btnEnviarTopo.disabled = true;
+      btnEnviarTopo.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Enviando...</span>`;
+      feedbackTopo.classList.add("hidden");
+
+      try {
+        const res = await enviarParaAppsScript({
+          acao: "atualizar_anuncio_topo",
+          c3: link,
+          link: link,
+          imagem: link,
+          d3: texto,
+          texto: texto,
+          e3: "BOTAO",
+          botao: "BOTAO"
+        });
+
+        if (res && res.ok === false) {
+          throw new Error(res.erro || res.mensagem || "Erro ao gravar na planilha.");
+        }
+
+        mostrarFeedback(feedbackTopo, "sucesso", "Anúncio no topo enviado com sucesso (C3, D3 e BOTAO em E3)!");
+      } catch (err) {
+        mostrarFeedback(feedbackTopo, "erro", `Erro ao enviar: ${err.message}`);
+      } finally {
+        btnEnviarTopo.disabled = false;
+        btnEnviarTopo.innerHTML = `<span>Enviar</span>`;
+      }
+    });
+
+    // Submissão Botão 3: Coluna K e Coluna L juntos para todos os usuários (linha 20 até a última)
+    const formTodosColKL = document.getElementById("form-todos-col-kl");
+    const inputTodosColK = document.getElementById("input-todos-col-k");
+    const inputTodosColL = document.getElementById("input-todos-col-l");
+    const btnEnviarTodosColKL = document.getElementById("btn-enviar-todos-col-kl");
+    const feedbackTodosColKL = document.getElementById("feedback-todos-col-kl");
+
+    formTodosColKL.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const valorK = inputTodosColK.value.trim();
+      const valorL = inputTodosColL.value.trim();
+
+      btnEnviarTodosColKL.disabled = true;
+      btnEnviarTodosColKL.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Enviando...</span>`;
+      feedbackTodosColKL.classList.add("hidden");
+
+      try {
+        const envios = [
+          enviarParaAppsScript({
+            acao: "atualizar_coluna_todos",
+            coluna: "K",
+            valor: valorK
+          }),
+          enviarParaAppsScript({
+            acao: "atualizar_coluna_todos",
+            coluna: "L",
+            valor: valorL
+          })
+        ];
+
+        const [resK, resL] = await Promise.all(envios);
+
+        if (resK && resK.ok === false) {
+          throw new Error(resK.erro || resK.mensagem || "Erro ao gravar Coluna K na planilha.");
+        }
+        if (resL && resL.ok === false) {
+          throw new Error(resL.erro || resL.mensagem || "Erro ao gravar Coluna L na planilha.");
+        }
+
+        registrosPlanilha.forEach(reg => {
+          reg.colunas[10] = valorK;
+          reg.colunas[11] = valorL;
+        });
+        renderizarLista();
+
+        const totalLinhas = (resK && typeof resK.atualizadas === "number")
+          ? resK.atualizadas
+          : ((resL && typeof resL.atualizadas === "number") ? resL.atualizadas : registrosPlanilha.length);
+
+        mostrarFeedback(
+          feedbackTodosColKL,
+          "sucesso",
+          `Colunas K e L enviadas (${totalLinhas} ${totalLinhas === 1 ? "usuário atualizado" : "usuários atualizados"}, da linha 20 até o fim)!`
+        );
+      } catch (err) {
+        mostrarFeedback(feedbackTodosColKL, "erro", `Erro ao enviar: ${err.message}`);
+      } finally {
+        btnEnviarTodosColKL.disabled = false;
+        btnEnviarTodosColKL.innerHTML = `<span>Enviar</span>`;
+      }
+    });
+
+    // Submissão Botão 4: Coluna H para todos os usuários (linha 20 até a última)
+    function configurarEnvioTodosUsuarios(formId, inputId, btnId, feedbackId, letraColuna, indiceColuna) {
+      const formEl = document.getElementById(formId);
+      const inputEl = document.getElementById(inputId);
+      const btnEl = document.getElementById(btnId);
+      const feedbackEl = document.getElementById(feedbackId);
+
+      if (!formEl || !inputEl || !btnEl || !feedbackEl) return;
+
+      formEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const valor = inputEl.value.trim();
+
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Enviando...</span>`;
+        feedbackEl.classList.add("hidden");
+
+        try {
+          const res = await enviarParaAppsScript({
+            acao: "atualizar_coluna_todos",
+            coluna: letraColuna,
+            valor: valor
+          });
+
+          if (res && res.ok === false) {
+            throw new Error(res.erro || res.mensagem || "Erro ao gravar na planilha.");
+          }
+
+          registrosPlanilha.forEach(reg => {
+            reg.colunas[indiceColuna] = valor;
+          });
+          renderizarLista();
+
+          const totalLinhas = res && typeof res.atualizadas === "number" ? res.atualizadas : registrosPlanilha.length;
+          mostrarFeedback(
+            feedbackEl,
+            "sucesso",
+            `Enviado para a Coluna ${letraColuna} (${totalLinhas} ${totalLinhas === 1 ? "usuário atualizado" : "usuários atualizados"}, da linha 20 até o fim)!`
+          );
+        } catch (err) {
+          mostrarFeedback(feedbackEl, "erro", `Erro ao enviar: ${err.message}`);
+        } finally {
+          btnEl.disabled = false;
+          btnEl.innerHTML = `<span>Enviar</span>`;
+        }
+      });
+    }
+
+    configurarEnvioTodosUsuarios(
+      "form-todos-col-h",
+      "input-todos-col-h",
+      "btn-enviar-todos-col-h",
+      "feedback-todos-col-h",
+      "H",
+      7
+    );
+
+    // Submissão Botão 5: Frase da Tela de Bloqueio (Célula B3)
+    const formFraseBloqueio = document.getElementById("form-frase-bloqueio");
+    const inputFraseBloqueio = document.getElementById("input-frase-bloqueio");
+    const btnEnviarFraseBloqueio = document.getElementById("btn-enviar-frase-bloqueio");
+    const feedbackFraseBloqueio = document.getElementById("feedback-frase-bloqueio");
+
+    formFraseBloqueio.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const frase = inputFraseBloqueio.value.trim();
+
+      if (!frase) {
+        mostrarFeedback(feedbackFraseBloqueio, "erro", "Por favor, digite a frase da tela de bloqueio.");
+        return;
+      }
+
+      btnEnviarFraseBloqueio.disabled = true;
+      btnEnviarFraseBloqueio.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Enviando...</span>`;
+      feedbackFraseBloqueio.classList.add("hidden");
+
+      try {
+        const res = await enviarParaAppsScript({
+          acao: "atualizar_frase_bloqueio",
+          celula: "B3",
+          coluna: "B",
+          linha: 3,
+          b3: frase,
+          frase: frase,
+          valor: frase
+        });
+
+        if (res && res.ok === false) {
+          throw new Error(res.erro || res.mensagem || "Erro ao gravar na planilha.");
+        }
+
+        mostrarFeedback(feedbackFraseBloqueio, "sucesso", "Frase da tela de bloqueio salva com sucesso na planilha (B3)!");
+      } catch (err) {
+        mostrarFeedback(feedbackFraseBloqueio, "erro", `Erro ao enviar: ${err.message}`);
+      } finally {
+        btnEnviarFraseBloqueio.disabled = false;
+        btnEnviarFraseBloqueio.innerHTML = `<span>Enviar</span>`;
+      }
+    });
+
+    // Submissão Botão 6: Link do Botão Ajuda (Célula E5)
+    const formLinkBotaoAjuda = document.getElementById("form-link-botao-ajuda");
+    const inputLinkBotaoAjuda = document.getElementById("input-link-botao-ajuda");
+    const btnEnviarLinkBotaoAjuda = document.getElementById("btn-enviar-link-botao-ajuda");
+    const feedbackLinkBotaoAjuda = document.getElementById("feedback-link-botao-ajuda");
+
+    formLinkBotaoAjuda.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const linkAjuda = inputLinkBotaoAjuda.value.trim();
+
+      if (!linkAjuda) {
+        mostrarFeedback(feedbackLinkBotaoAjuda, "erro", "Por favor, digite o link do botão ajuda.");
+        return;
+      }
+
+      btnEnviarLinkBotaoAjuda.disabled = true;
+      btnEnviarLinkBotaoAjuda.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Enviando...</span>`;
+      feedbackLinkBotaoAjuda.classList.add("hidden");
+
+      try {
+        const res = await enviarParaAppsScript({
+          acao: "atualizar_link_botao_ajuda",
+          celula: "E5",
+          coluna: "E",
+          linha: 5,
+          e5: linkAjuda,
+          link_ajuda: linkAjuda,
+          link: linkAjuda,
+          valor: linkAjuda
+        });
+
+        if (res && res.ok === false) {
+          throw new Error(res.erro || res.mensagem || "Erro ao gravar na planilha.");
+        }
+
+        mostrarFeedback(feedbackLinkBotaoAjuda, "sucesso", "Link do botão ajuda salvo com sucesso na planilha (E5)!");
+      } catch (err) {
+        mostrarFeedback(feedbackLinkBotaoAjuda, "erro", `Erro ao enviar: ${err.message}`);
+      } finally {
+        btnEnviarLinkBotaoAjuda.disabled = false;
+        btnEnviarLinkBotaoAjuda.innerHTML = `<span>Enviar</span>`;
+      }
+    });
+
+    // =========================================================================
+    // SUBMISSÃO BOTÃO 7: 8 BOTÕES ENVIAR (ABA HAMBÚRGUER / SERVIÇOS-PDF)
+    // Coluna A = "IDpasta" quando houver conteúdo (ou "" vazio se os 3 estiverem vazios)
+    // Col B = Link pasta | Col C = Ícone | Col D = Nome
+    // =========================================================================
+    function renderizar8BlocosHamburguer() {
+      const container = document.getElementById("lista-blocos-hamburguer");
+      if (!container) return;
+
+      for (let slot = 1; slot <= 8; slot++) {
+        const linhaPlanilha = 4 + slot; // Slots 1..8 correspondem às linhas 5..12 (conforme listarPastas_)
+        const bloco = document.createElement("form");
+        bloco.className = "p-4 rounded-2xl bg-zupi-black/90 border border-zupi-border flex flex-col gap-3";
+        bloco.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-zupi-neon">
+              Botão Hambúrguer #${slot} (Linha ${linhaPlanilha})
+            </span>
+            <span class="px-2 py-0.5 rounded-md bg-zupi-neonDim border border-zupi-neon/30 text-[11px] font-mono font-bold text-zupi-neon">
+              Col A: IDpasta
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Coluna B — Link da pasta:
+            </label>
+            <input
+              type="text"
+              data-hamb-col="B"
+              placeholder="https://drive.google.com/drive/folders/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-zupi-surface border border-zupi-border text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Coluna C — Link da imagem / ícone da pasta:
+            </label>
+            <input
+              type="text"
+              data-hamb-col="C"
+              placeholder="https://exemplo.com/icone-pasta.png"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-zupi-surface border border-zupi-border text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Coluna D — Nome da pasta:
+            </label>
+            <input
+              type="text"
+              data-hamb-col="D"
+              placeholder="Nome exibido no botão..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-zupi-surface border border-zupi-border text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-zupi-neon"
+            />
+          </div>
+
+          <div data-hamb-feedback class="hidden text-xs font-medium px-3.5 py-2.5 rounded-xl"></div>
+
+          <button
+            type="submit"
+            data-hamb-btn
+            class="w-full py-3 px-5 rounded-2xl bg-zupi-neon hover:bg-zupi-neonBright text-black font-extrabold text-sm tracking-wide shadow-neon active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Enviar</span>
+          </button>
+        `;
+
+        const inputB = bloco.querySelector('[data-hamb-col="B"]');
+        const inputC = bloco.querySelector('[data-hamb-col="C"]');
+        const inputD = bloco.querySelector('[data-hamb-col="D"]');
+        const feedbackEl = bloco.querySelector('[data-hamb-feedback]');
+        const btnEl = bloco.querySelector('[data-hamb-btn]');
+
+        bloco.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const linkPasta = inputB.value.trim();
+          const linkIcone = inputC.value.trim();
+          const nomePasta = inputD.value.trim();
+          const temAlgoPreenchido = Boolean(linkPasta || linkIcone || nomePasta);
+          const valorColunaA = temAlgoPreenchido ? "IDpasta" : "";
+
+          btnEl.disabled = true;
+          btnEl.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span><span>Enviando...</span>`;
+          feedbackEl.classList.add("hidden");
+
+          try {
+            const res = await enviarParaAppsScript({
+              acao: "atualizar_botao_hamburguer",
+              slot: slot,
+              linha: linhaPlanilha,
+              a: valorColunaA,
+              id_pasta: valorColunaA,
+              b: linkPasta,
+              link_pasta: linkPasta,
+              link: linkPasta,
+              c: linkIcone,
+              link_icone: linkIcone,
+              imagem: linkIcone,
+              icone: linkIcone,
+              d: nomePasta,
+              nome_pasta: nomePasta,
+              nome: nomePasta
+            });
+
+            if (res && res.ok === false) {
+              throw new Error(res.erro || res.mensagem || "Erro ao gravar na planilha.");
+            }
+
+            mostrarFeedback(
+              feedbackEl,
+              "sucesso",
+              temAlgoPreenchido
+                ? `Botão #${slot} salvo na linha ${linhaPlanilha} (Col A: "IDpasta", Col B, Col C e Col D)!`
+                : `Botão #${slot} apagado/limpo na linha ${linhaPlanilha} (Colunas A, B, C e D enviadas em branco)!`
+            );
+          } catch (err) {
+            mostrarFeedback(feedbackEl, "erro", `Erro ao enviar: ${err.message}`);
+          } finally {
+            btnEl.disabled = false;
+            btnEl.innerHTML = `<span>Enviar</span>`;
+          }
+        });
+
+        container.appendChild(bloco);
+      }
+    }
+
+    renderizar8BlocosHamburguer();
+
+    // =========================================================================
+    // INICIALIZAÇÃO AUTOMÁTICA AO ABRIR O SITE
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.location.hash === "#servicos-pdv") {
+        abrirTelaServicos(false);
+      }
+      carregarRegistros();
+    });
+  </script>
+</body>
+</html>
